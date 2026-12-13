@@ -39,6 +39,12 @@ export const routes: Routes = [
         data: { permission: 'Forms' }
       },
       {
+        path: 'tracker',
+        loadComponent: () => import('./components/tracker/tracker.component').then(m => m.TrackerComponent),
+        canActivate: [permissionGuard],
+        data: { permission: 'Forms' }
+      },
+      {
         path: 'os-installation-form',
         loadComponent: () => import('./components/os-installation-form/os-installation-form.component').then(m => m.OsInstallationFormComponent),
         canActivate: [permissionGuard],
@@ -49,6 +55,12 @@ export const routes: Routes = [
         loadComponent: () => import('./components/mail-storage-notification/mail-storage-notification.component').then(m => m.MailStorageNotificationComponent),
         canActivate: [permissionGuard],
         data: { permission: 'MailboxQuota' }
+      },
+      {
+        path: 'local-admin-password',
+        loadComponent: () => import('./components/local-admin-password/local-admin-password.component').then(m => m.LocalAdminPasswordComponent),
+        canActivate: [permissionGuard],
+        data: { permission: 'LocalAdminPassword' }
       },
       {
         path: 'stress-cpu-gpu',

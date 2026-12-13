@@ -50,6 +50,38 @@ export interface SmbBrowseResponse {
   items: SmbItem[];
 }
 
+export interface LocalAdminPasswordSettings {
+  sourceZipUrl: string;
+  destinationBaseUrl: string;
+}
+
+export interface LocalAdminPasswordStatus {
+  datasetStatus: 'LATEST' | 'CACHED' | 'UNAVAILABLE' | string;
+  lastSuccessfulDownloadUtc: string | null;
+  lastAttemptedDownloadUtc: string | null;
+  nextScheduledDownloadUtc: string | null;
+  totalRecords: number;
+  refreshInProgress: boolean;
+  processingStatus: string | null;
+  lastError: string | null;
+  sourceZipUrl: string;
+  destinationBaseUrl: string;
+}
+
+export interface LocalAdminPasswordSearchRecord {
+  identifier: string;
+  searchValue: string;
+  openUrl: string;
+}
+
+export interface LocalAdminPasswordSearchResponse {
+  records: LocalAdminPasswordSearchRecord[];
+  totalMatches: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 // Dynamically determine API base URL from current hostname
 const getApiBaseUrl = (): string => {
   if (typeof window !== 'undefined') {
@@ -151,5 +183,40 @@ export class ApiService {
     return this.http.post(`${this.apiUrl}/mail-storage-notification/generate`, payload, {
       responseType: 'blob'
     });
+  }
+
+  getLocalAdminPasswordSettings(): Observable<LocalAdminPasswordSettings> {
+    return this.http.get<LocalAdminPasswordSettings>(`${this.apiUrl}/local-admin-password/settings`);
+  }
+
+  saveLocalAdminPasswordSettings(
+    settings: LocalAdminPasswordSettings
+  ): Observable<LocalAdminPasswordSettings> {
+    return this.http.put<LocalAdminPasswordSettings>(
+      `${this.apiUrl}/local-admin-password/settings`,
+      settings
+    );
+  }
+
+  getLocalAdminPasswordStatus(): Observable<LocalAdminPasswordStatus> {
+    return this.http.get<LocalAdminPasswordStatus>(`${this.apiUrl}/local-admin-password/status`);
+  }
+
+  searchLocalAdminPasswordRecords(
+    query: string,
+    page: number,
+    pageSize: number
+  ): Observable<LocalAdminPasswordSearchResponse> {
+    const params = `q=${encodeURIComponent(query)}&page=${page}&pageSize=${pageSize}`;
+    return this.http.get<LocalAdminPasswordSearchResponse>(
+      `${this.apiUrl}/local-admin-password/search?${params}`
+    );
+  }
+
+  refreshLocalAdminPasswordDataset(): Observable<LocalAdminPasswordStatus> {
+    return this.http.post<LocalAdminPasswordStatus>(
+      `${this.apiUrl}/local-admin-password/refresh`,
+      {}
+    );
   }
 }

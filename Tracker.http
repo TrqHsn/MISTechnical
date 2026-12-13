@@ -1,0 +1,54 @@
+@baseUrl = http://localhost:5001/api/tracker
+@token = replace-with-a-valid-access-token
+@id = replace-with-a-tracker-id
+
+### List the signed-in user's tracker records
+GET {{baseUrl}}
+Authorization: Bearer {{token}}
+
+### Create a tracker record
+POST {{baseUrl}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tn": "TN-1042",
+  "username": "jane.doe",
+  "productService": "Laptop",
+  "jobsheet": "Yes"
+}
+
+### Get one of the signed-in user's records
+GET {{baseUrl}}/{{id}}
+Authorization: Bearer {{token}}
+
+### Update a tracker record
+PUT {{baseUrl}}/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "expectedUpdatedAtUtc": "2026-01-01T00:00:00+00:00",
+  "tn": "TN-1042",
+  "username": "jane.doe",
+  "productService": "Laptop",
+  "jobsheet": "Yes",
+  "jobsheetApproved": "None",
+  "prRaised": "Yes",
+  "prFormNumber": "FORM-1042",
+  "prApproved": "None",
+  "prNumber": "",
+  "comment": ""
+}
+
+### Complete a tracker record
+POST {{baseUrl}}/{{id}}/complete
+Authorization: Bearer {{token}}
+
+### Reopen a tracker record
+POST {{baseUrl}}/{{id}}/reopen
+Authorization: Bearer {{token}}
+
+### Permanently delete a completed tracker record
+DELETE {{baseUrl}}/{{id}}
+Authorization: Bearer {{token}}

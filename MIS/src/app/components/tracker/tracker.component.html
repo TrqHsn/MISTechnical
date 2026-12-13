@@ -1,0 +1,219 @@
+<main class="tracker-page">
+  <header class="tracker-header">
+    <div>
+      <h1>Tracker</h1>
+    </div>
+    <button type="button" class="primary-button add-button" (click)="openCreate()">＋ Add tracker</button>
+  </header>
+
+  @if (message()) {
+    <div class="message" role="status">{{ message() }}</div>
+  }
+
+  <section class="dashboard" aria-label="Active tracker summary">
+    <article class="metric">
+      <span>Jobsheet No / None</span>
+      <strong>{{ dashboard().jobsheetOutstanding }}</strong>
+    </article>
+    <article class="metric">
+      <span>PR Raised No / None</span>
+      <strong>{{ dashboard().prOutstanding }}</strong>
+    </article>
+    <article class="metric">
+      <span>Jobsheet Approved</span>
+      <strong>{{ dashboard().jobsheetApproved }}</strong>
+    </article>
+  </section>
+
+  <label class="search-field">
+    <span>Search TN or username</span>
+    <input type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Enter TN or username">
+  </label>
+
+  <section class="list-section">
+    <div class="section-heading">
+      <h2>Active</h2>
+      <span>{{ activeItems().length }} records</span>
+    </div>
+    @if (loading()) {
+      <p class="empty-state">Loading tracker records…</p>
+    } @else if (activeItems().length === 0) {
+      <p class="empty-state">No active tracker records found.</p>
+    } @else {
+      <div class="record-list">
+        @for (item of activeItems(); track item.id) {
+          <article class="record-card active-card">
+            <header class="record-header">
+              <div class="record-identity">
+                <div class="tn-block">
+                  <span class="field-caption">TN</span>
+                  <strong class="tn-value">{{ item.tn }}</strong>
+                </div>
+                <div class="record-primary">
+                  <h3>{{ item.productService }}</h3>
+                  <span class="record-username">{{ item.username }}</span>
+                </div>
+              </div>
+              <div class="record-actions">
+                <button type="button" class="secondary-button" [disabled]="saving()" (click)="edit(item)">Edit</button>
+                <button type="button" class="complete-button" [disabled]="saving()" (click)="setCompleted(item, true)">Completed</button>
+              </div>
+            </header>
+
+            <div class="record-statuses" aria-label="Record status">
+              <div class="status-cell"><span>Jobsheet</span><strong class="status-pill" [attr.data-state]="item.jobsheet">{{ item.jobsheet }}</strong></div>
+              <div class="status-cell"><span>Jobsheet approved</span><strong class="status-pill" [attr.data-state]="item.jobsheetApproved">{{ item.jobsheetApproved }}</strong></div>
+              <div class="status-cell"><span>PR raised</span><strong class="status-pill" [attr.data-state]="item.prRaised">{{ item.prRaised }}</strong></div>
+              <div class="status-cell"><span>PR approved</span><strong class="status-pill" [attr.data-state]="item.prApproved">{{ item.prApproved }}</strong></div>
+            </div>
+
+            @if (item.prFormNumber || item.prNumber) {
+              <div class="record-references">
+                @if (item.prFormNumber) { <span><b>PR form</b> {{ item.prFormNumber }}</span> }
+                @if (item.prNumber) { <span><b>PR number</b> {{ item.prNumber }}</span> }
+              </div>
+            }
+            @if (item.comment) {
+              <div class="record-comment">
+                <span class="field-caption">Comment</span>
+                <p>{{ item.comment }}</p>
+              </div>
+            }
+            <div class="record-meta">
+              <span>Created {{ item.createdAtUtc | date:'mediumDate' }}</span>
+              <span>Updated {{ item.updatedAtUtc | date:'short' }}</span>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="list-section completed-section">
+    <button
+      type="button"
+      class="completed-toggle"
+      [attr.aria-expanded]="completedExpanded()"
+      aria-controls="completed-records"
+      (click)="toggleCompleted()">
+      <span class="toggle-chevron" aria-hidden="true">{{ completedExpanded() ? '⌄' : '›' }}</span>
+      <span class="completed-title">Completed</span>
+      <span class="completed-count">{{ completedItems().length }}</span>
+      <span class="toggle-hint">{{ completedExpanded() ? 'Hide list' : 'Show list' }}</span>
+    </button>
+    @if (completedExpanded()) {
+      <div id="completed-records" class="completed-content">
+        @if (loading()) {
+          <p class="empty-state">Loading completed records…</p>
+        } @else if (completedItems().length === 0) {
+          <p class="empty-state">No completed records found.</p>
+        } @else {
+          <div class="record-list">
+            @for (item of completedItems(); track item.id) {
+              <article class="record-card completed-card">
+                <header class="record-header">
+                  <div class="record-identity">
+                    <div class="tn-block">
+                      <span class="field-caption">TN</span>
+                      <strong class="tn-value">{{ item.tn }}</strong>
+                    </div>
+                    <div class="record-primary">
+                      <h3>{{ item.productService }}</h3>
+                      <span class="record-username">{{ item.username }}</span>
+                    </div>
+                  </div>
+                  <div class="record-actions">
+                    <button type="button" class="secondary-button" [disabled]="saving()" (click)="edit(item)">Edit</button>
+                    <button type="button" class="secondary-button" [disabled]="saving()" (click)="setCompleted(item, false)">Reopen</button>
+                    <button type="button" class="delete-button" [disabled]="saving()" (click)="deleteCompleted(item)">Delete</button>
+                  </div>
+                </header>
+                <div class="record-statuses" aria-label="Record status">
+                  <div class="status-cell"><span>Jobsheet</span><strong class="status-pill" [attr.data-state]="item.jobsheet">{{ item.jobsheet }}</strong></div>
+                  <div class="status-cell"><span>Jobsheet approved</span><strong class="status-pill" [attr.data-state]="item.jobsheetApproved">{{ item.jobsheetApproved }}</strong></div>
+                  <div class="status-cell"><span>PR raised</span><strong class="status-pill" [attr.data-state]="item.prRaised">{{ item.prRaised }}</strong></div>
+                  <div class="status-cell"><span>PR approved</span><strong class="status-pill" [attr.data-state]="item.prApproved">{{ item.prApproved }}</strong></div>
+                </div>
+                @if (item.prFormNumber || item.prNumber) {
+                  <div class="record-references">
+                    @if (item.prFormNumber) { <span><b>PR form</b> {{ item.prFormNumber }}</span> }
+                    @if (item.prNumber) { <span><b>PR number</b> {{ item.prNumber }}</span> }
+                  </div>
+                }
+                @if (item.comment) {
+                  <div class="record-comment">
+                    <span class="field-caption">Comment</span>
+                    <p>{{ item.comment }}</p>
+                  </div>
+                }
+                <div class="record-meta completed-meta">
+                  <span>Completed {{ item.completedAtUtc | date:'medium' }}</span>
+                  <span>Updated {{ item.updatedAtUtc | date:'short' }}</span>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+</main>
+
+@if (editor(); as draft) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <form class="editor" (click)="$event.stopPropagation()" (ngSubmit)="save()">
+      <header class="editor-heading">
+        <div>
+          <p class="eyebrow">TRACKER RECORD</p>
+          <h2>{{ draft.id ? 'Edit tracker' : 'New tracker' }}</h2>
+        </div>
+        <button type="button" class="close-button" aria-label="Close form" (click)="closeEditor()">×</button>
+      </header>
+
+      <div class="form-grid">
+        <label>TN <input name="tn" [(ngModel)]="draft.tn" required maxlength="100" autofocus></label>
+        <label>Username <input name="username" [(ngModel)]="draft.username" required maxlength="150"></label>
+        <label class="wide-field">Product / service <input name="productService" [(ngModel)]="draft.productService" required maxlength="200"></label>
+        <label>Jobsheet
+          <select name="jobsheet" [(ngModel)]="draft.jobsheet">
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </label>
+
+        @if (draft.id) {
+          <label>Jobsheet Approved
+            <select name="jobsheetApproved" [(ngModel)]="draft.jobsheetApproved">
+              <option value="None">None</option><option value="Yes">Yes</option><option value="No">No</option>
+            </select>
+          </label>
+          <label>PR Raised
+            <select name="prRaised" [ngModel]="draft.prRaised" (ngModelChange)="setPrRaised($event)">
+              <option value="None">None</option><option value="Yes">Yes</option><option value="No">No</option>
+            </select>
+          </label>
+          <label [class.field-disabled]="draft.prRaised !== 'Yes'">PR Form Number
+            <input name="prFormNumber" [(ngModel)]="draft.prFormNumber" [disabled]="draft.prRaised !== 'Yes'" maxlength="100">
+            @if (draft.prRaised !== 'Yes') { <small>Available when PR Raised is Yes</small> }
+          </label>
+          <label>PR Approved
+            <select name="prApproved" [ngModel]="draft.prApproved" (ngModelChange)="setPrApproved($event)">
+              <option value="None">None</option><option value="Yes">Yes</option><option value="No">No</option>
+            </select>
+          </label>
+          <label [class.field-disabled]="draft.prApproved !== 'Yes'">PR Number
+            <input name="prNumber" [(ngModel)]="draft.prNumber" [disabled]="draft.prApproved !== 'Yes'" maxlength="100">
+            @if (draft.prApproved !== 'Yes') { <small>Available when PR Approved is Yes</small> }
+          </label>
+          <label class="wide-field">Comment <textarea name="comment" [(ngModel)]="draft.comment" rows="3" maxlength="2000"></textarea></label>
+        }
+      </div>
+
+      @if (message()) { <p class="form-error" role="alert">{{ message() }}</p> }
+      <footer class="editor-actions">
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="closeEditor()">Cancel</button>
+        <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save tracker' }}</button>
+      </footer>
+    </form>
+  </div>
+}

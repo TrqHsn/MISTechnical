@@ -64,6 +64,63 @@ public static class AuthBootstrapper
         Console.WriteLine("Initial administrator created. Remove the bootstrap command from your deployment procedure.");
     }
 
+    public static async Task ResetAdminPasswordAsync(IServiceProvider services, string username)
+    {
+        await InitializeDatabaseAsync(services);
+        await using var scope = services.CreateAsyncScope();
+        var serviceProvider = scope.ServiceProvider;
+        var users = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await users.FindByNameAsync(username);
+        if (user is null || !user.IsActive || !await users.IsInRoleAsync(user, "Admin"))
+            throw new InvalidOperationException($"Active administrator account '{username}' was not found.");
+
+        Console.Write($"New password for administrator '{username}': ");
+        var password = ReadPassword();
+        Console.WriteLine();
+        Console.Write("Confirm new password: ");
+        var confirmation = ReadPassword();
+        Console.WriteLine();
+
+        if (!string.Equals(password, confirmation, StringComparison.Ordinal))
+            throw new InvalidOperationException("The passwords did not match.");
+
+        var resetToken = await users.GeneratePasswordResetTokenAsync(user);
+        var resetResult = await users.ResetPasswordAsync(user, resetToken, password);
+        if (!resetResult.Succeeded)
+        {
+            var codes = string.Join(", ", resetResult.Errors.Select(error => error.Code));
+            throw new InvalidOperationException($"Administrator password reset failed: {codes}");
+        }
+
+        var unlockResult = await users.SetLockoutEndDateAsync(user, null);
+        if (!unlockResult.Succeeded)
+        {
+            var codes = string.Join(", ", unlockResult.Errors.Select(error => error.Code));
+            throw new InvalidOperationException($"Administrator unlock failed: {codes}");
+        }
+
+        var failedCountResult = await users.ResetAccessFailedCountAsync(user);
+        if (!failedCountResult.Succeeded)
+        {
+            var codes = string.Join(", ", failedCountResult.Errors.Select(error => error.Code));
+            throw new InvalidOperationException($"Administrator lockout reset failed: {codes}");
+        }
+
+        await serviceProvider.GetRequiredService<IAuthSessionService>()
+            .RevokeAllSessionsAsync(user.Id, CancellationToken.None);
+
+        var db = serviceProvider.GetRequiredService<AuthDbContext>();
+        db.AuditLogs.Add(new AuditLogEntry
+        {
+            TargetUserId = user.Id,
+            Action = "AdminPasswordReset",
+            Details = "Administrator password reset through the local recovery command."
+        });
+        await db.SaveChangesAsync();
+
+        Console.WriteLine("Administrator password reset. All active sessions were revoked.");
+    }
+
     private static async Task WriteBootstrapAuditAsync(IServiceProvider services, string userId)
     {
         var db = services.GetRequiredService<AuthDbContext>();

@@ -2,6 +2,7 @@ using System.DirectoryServices;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using ADApi.Hubs;
+using ADApi.Models;
 using ADApi.Services;
 using ADApi.Controllers;
 using ADApi.Models.Security;
@@ -22,7 +23,12 @@ var databasePath = await PortableAuthData.InitializeAsync(authOptions, builder.E
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    var xmlDocumentationPath = Path.Combine(AppContext.BaseDirectory, "ADApi.xml");
+    if (File.Exists(xmlDocumentationPath))
+        options.IncludeXmlComments(xmlDocumentationPath);
+});
 builder.Services.AddSignalR();
 builder.Services.AddDbContext<AuthDbContext>(options =>
     options.UseSqlite($"Data Source={databasePath}"));
@@ -148,6 +154,15 @@ builder.WebHost.ConfigureKestrel(options =>
 
 // Register HttpClient for making HTTP requests
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("LocalAdminPassword", client =>
+{
+    client.Timeout = Timeout.InfiniteTimeSpan;
+});
+builder.Services.Configure<LocalAdminPasswordOptions>(
+    builder.Configuration.GetSection("LocalAdminPassword"));
+builder.Services.AddSingleton<LocalAdminPasswordSettingsStore>();
+builder.Services.AddSingleton<ILocalAdminPasswordService, LocalAdminPasswordService>();
+builder.Services.AddHostedService<LocalAdminPasswordBackgroundService>();
 builder.Services.AddSingleton<InventoryCacheService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<InventoryCacheService>());
 
@@ -165,6 +180,7 @@ builder.Services.AddSingleton<WakeOnLanService>();
 
 // Register SMB filesystem service
 builder.Services.AddScoped<ISmbService, SmbService>();
+builder.Services.AddSingleton<ITrackerService, TrackerService>();
 
 // Register routing constraints explicitly for attribute-based routes
 builder.Services.Configure<RouteOptions>(options =>
@@ -187,7 +203,9 @@ builder.Services.AddCors(options =>
             "http://10.140.5.31:4200",
             "https://10.140.5.31:4200",
             "http://10.140.5.32:4200",
-            "https://10.140.5.32:4200"
+            "https://10.140.5.32:4200",
+            "http://10.140.9.147:4200",
+            "https://10.140.9.147:4200"
         )
               .AllowAnyHeader()
               .AllowAnyMethod()
@@ -233,6 +251,21 @@ if (bootstrapIndex >= 0)
         ? args[bootstrapIndex + 1]
         : "admin";
     await AuthBootstrapper.CreateInitialAdminAsync(app.Services, username);
+    return;
+}
+
+var resetAdminPasswordIndex = Array.IndexOf(args, "--reset-admin-password");
+if (resetAdminPasswordIndex >= 0)
+{
+    if (resetAdminPasswordIndex + 1 >= args.Length
+        || args[resetAdminPasswordIndex + 1].StartsWith("--", StringComparison.Ordinal))
+    {
+        throw new ArgumentException("Specify the administrator username to reset.");
+    }
+
+    await AuthBootstrapper.ResetAdminPasswordAsync(
+        app.Services,
+        args[resetAdminPasswordIndex + 1]);
     return;
 }
 

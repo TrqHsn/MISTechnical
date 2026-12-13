@@ -47,6 +47,7 @@ public class UsersController : ControllerBase
     /// Unlock all currently locked user accounts in AD via a simple GET endpoint.
     /// Kept alongside the existing POST endpoint for easy bookmark access.
     /// </summary>
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     [HttpGet("UA")]
     public async Task<ActionResult<UnlockResultDto>> UnlockAllLockedUsersViaGet()
     {
@@ -151,4 +152,3 @@ public class UsersController : ControllerBase
         }
     }
 }
-

@@ -18,6 +18,7 @@ export class OthersComponent {
     { label: 'Network Dashboard', description: 'Nework monitor', action: 'button-2' },
     { label: 'Guest QR', description: 'Guest Wi-Fi access', action: 'guest-wifi' },
     { label: 'Mail Storage', description: 'Create mail-storage notification drafts', action: 'mail-storage' },
+    { label: 'Local Admin Password', description: 'Search cached device records', action: 'local-admin-password' },
     { label: 'PDF Tool', description: 'PDF manipulation tools', action: 'pdf-tool' },
     { label: 'Email Viewer', description: 'View eml, msg, oft files', action: 'email-viewer' }
   ];
@@ -53,6 +54,11 @@ export class OthersComponent {
 
     if (action === 'mail-storage') {
       window.open('/mail-storage-notification', '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (action === 'local-admin-password') {
+      window.open('/local-admin-password', '_blank', 'noopener,noreferrer');
       return;
     }
 

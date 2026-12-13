@@ -57,6 +57,22 @@ After setup, start the API normally:
 dotnet run --project .\ADApi.csproj
 ```
 
+## Recover a forgotten administrator password
+
+Stop the API, then run this from an interactive terminal on the machine hosting
+the application, using the same configuration and authentication database as
+the deployment:
+
+```powershell
+dotnet run --project .\ADApi.csproj -- --reset-admin-password admin
+```
+
+Replace `admin` with the existing administrator's username. The command only
+resets an active account with the `Admin` role, prompts twice without echoing
+the password, applies the normal Identity password requirements, clears
+lockout, records an audit entry, and revokes that account's active sessions.
+It does not start the web server or expose a password-reset endpoint.
+
 Sign in at `/login`. Use the Administration link to create local application
 users and assign roles. New accounts default to `RestrictedUser` only when
 selected by the administrator; no account or password is seeded automatically.
